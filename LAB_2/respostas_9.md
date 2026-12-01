@@ -28,7 +28,7 @@ Treino feito na GPU do PC (RTX 4060), não no Colab: o enunciado só "recomenda"
 - Validação cruzada com as **mesmas 5 divisões por paciente** (`GroupKFold`, pacientes 1-13). Nunca há o mesmo paciente no treino e na validação, porque o modelo vai ser aplicado a pacientes novos.
 - Entropia cruzada, Adam, **mini-batches de 32**, até 100 epochs, com **early stopping** na loss de validação (paciência de 10, recupera os pesos da melhor epoch).
 - Critério: a maior **balanced accuracy média** de validação (em empate, o menor desvio).
-- Modelo final: retreinado com os pacientes 1-13 todos, com o nº fixo de epochs igual à média das melhores epochs na validação cruzada (58). Gravado em `modelos/cnn.pt` (pesos, hiperparâmetros, T_max e a média e o desvio do scaler).
+- Modelo final: retreinado com os pacientes 1-13 todos, com o nº fixo de epochs igual à média das melhores epochs na validação cruzada (58). Gravado em `modelos/cnn.pt` (pesos, hiperparâmetros, T_max e a média e o desvio do scaler). Os pesos são gravados em CPU, para abrir num PC sem GPU, e há uma célula que confirma que os modelos carregados (CNN e os dois MLP) dão os mesmos logits, como no tutorial.
 
 **Resultados (top da tabela, `R9a_tabela_cnn.csv`):**
 | n_conv | filtros | kernel | lr | bacc validação | epoch média |
@@ -45,6 +45,7 @@ Treino feito na GPU do PC (RTX 4060), não no Colab: o enunciado só "recomenda"
   - Mais filtros ajuda um pouco (8 → 0,988, 32 → 0,995).
   - 2 ou 3 camadas e 3×3 ou 5×5 quase não fazem diferença.
 - Nota honesta: as diferenças entre as melhores configurações (~0,2–0,5 pontos) são **menores do que o desvio entre divisões**. Há muitas configurações equivalentes, e a escolhida é a melhor da tabela mas não "claramente" melhor.
+- O 0,9987 é um pouco otimista: é o máximo de 36 configurações, por isso inclui alguma sorte. A estimativa sem esse viés é a do teste, que não foi usado para escolher nada.
 
 ## R9.b) Teste (pacientes 14-18)
 | Modelo | bacc validação (CV) | bacc teste | erros no teste | parâmetros |
@@ -73,7 +74,7 @@ Treino feito na GPU do PC (RTX 4060), não no Colab: o enunciado só "recomenda"
 - **Mal classificados**: a CNN final **não erra nenhuma sequência de teste**. Por isso usámos erros **fora da amostra** da validação cruzada: a mesma configuração treinada sem esses pacientes e aplicada a eles, tal como no teste.
   - Com a seed original só havia 1 erro, por isso repetimos com as seeds 43 a 45 (muda só a inicialização e a ordem dos batches) até haver 5 sequências diferentes erradas, de exercícios diferentes.
   - Isto tem de ser dito no relatório: são modelos "irmãos" do final, não o próprio modelo final.
-  - Na GPU o treino não é 100% determinístico: o modelo final dá sempre o mesmo, mas os erros da validação cruzada podem mudar um pouco de uma execução para outra. Os casos abaixo são os que estão no notebook.
+  - Na GPU o treino não é 100% determinístico, mesmo com seeds (o tutorial avisa disto): os pesos e os erros da validação cruzada mudam um pouco de uma execução para outra. Nas três execuções completas que fizemos, o teste deu sempre 0 erros. Os casos abaixo e o `modelos/cnn.pt` são da execução que está no notebook.
 
 **Bem classificados (todos com p = 1,00):**
 | Caso | Onde está a saliência |
@@ -105,7 +106,7 @@ Treino feito na GPU do PC (RTX 4060), não no Colab: o enunciado só "recomenda"
 - **E5 previsto como E3**: a rede olha para as pernas, que é o sítio certo para o E5, mas está indecisa (p = 0,54). Aqui o Grad-CAM não explica bem o erro.
 - Os erros são quase todos **sequências curtas** (18, 29, 30, 32 frames, contra a mediana de ~40): há pouco movimento para ver.
 - Os pacientes 1 e 13 aparecem duas vezes cada: há pacientes que fazem os exercícios de forma diferente da média (é por isso que a validação tem de ser por paciente).
-- As probabilidades dos erros (0,54–0,97) são mais baixas do que as dos acertos (1,00). A confiança dá alguma pista de que a previsão é duvidosa.
+- As probabilidades dos erros (0,54–0,97) são em geral mais baixas do que as dos acertos (1,00), mas **não são probabilidades calibradas**: o E3 → E2 tem p = 0,97. Uma probabilidade alta não garante que a previsão está certa (o tutorial avisa o mesmo).
 
 **Limitações do Grad-CAM a referir:**
 - Resolução baixa (16 × T/4): cada célula mistura vários keypoints e frames. Os nomes por linha são aproximados.
