@@ -27,7 +27,6 @@ class ArvoreDecisao:
         return -np.sum(p * np.log2(p))              # i(m) = -Σ P(k|m) log2 P(k|m)
 
     def _mutual_information(self, y, y_esquerda, y_direita):
-    #TO DO - CALCULO DA INFORMAÇÃO MUTUA
         deltaI= self._entropy(y) - ((len(y_esquerda)/len(y))*self._entropy(y_esquerda) 
                                     + len(y_direita)/len(y)*self._entropy(y_direita))
         return deltaI
