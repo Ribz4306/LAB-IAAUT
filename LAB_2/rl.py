@@ -41,22 +41,3 @@ class MulticlassLogisticRegressionSGD:
     def predict(self, X):
         Z = X @ self.pesos + self.offset
         return np.argmax(Z, axis=1) 
-
-if __name__ == "__main__":
-    # 1) Exemplo numérico feito à mão
-    m = MulticlassLogisticRegressionSGD(learning_rate=0.1, num_epocas=1)
-    m.fit(np.array([[2, 1]]), np.array([1]), num_classes=3)
-    print(m.pesos)
-    print(m.offset)
-    print(m.loss_history)
-
-    # 2) Dados de brincar: 3 grupos bem separados
-    X = np.array([[0, 0], [0.5, 0.2],      # classe 0: perto da origem
-                  [5, 0], [5.5, 0.3],      # classe 1: x₁ grande
-                  [0, 5], [0.2, 5.5]])     # classe 2: x₂ grande
-    y = np.array([0, 0, 1, 1, 2, 2])
-    m = MulticlassLogisticRegressionSGD(learning_rate=0.1, num_epocas=50)
-    m.fit(X, y, num_classes=3)
-    print(m.loss_history[:3], m.loss_history[-1])
-    print(m.predict(X))
-    print(m.predict(np.array([[4.8, 0.1], [0.1, 4.9], [0.3, 0.1]])))     
