@@ -96,7 +96,7 @@ def construir_mdp(Pemp, C, c, g, rho=0.8, w_c=20, R_g=20, n_min=2):
     r = -1 - w_c * c
     r[g] += R_g
     R = (P @ r).T
-    # g é terminal
+    # O episódio acaba ao chegar a g, por isso não há mais recompensas a partir daí
     R[g] = 0
     return P, R
 
@@ -108,13 +108,13 @@ def modelo_da_politica(P, R, pi):
     return P_pi, R_pi
 
 
-# Avaliação de política pelo sistema linear
+# Avalia uma política resolvendo o sistema linear (I - gamma P_pi) V = R_pi
 def avaliar_linear(P, R, pi, gamma=0.95):
     P_pi, R_pi = modelo_da_politica(P, R, pi)
     return np.linalg.solve(np.eye(len(R)) - gamma * P_pi, R_pi)
 
 
-# Avaliação iterativa
+# Avalia uma política repetindo a equação de Bellman até V estabilizar
 def avaliar_iterativa(P, R, pi, gamma=0.95, tol=1e-6):
     P_pi, R_pi = modelo_da_politica(P, R, pi)
     V = np.zeros(len(R))
@@ -128,12 +128,12 @@ def avaliar_iterativa(P, R, pi, gamma=0.95, tol=1e-6):
             return V, deltas
 
 
-# Q(s, a) a partir de V
+# Dá uma nota a cada ação em cada estado: pontos agora + valor do estado seguinte
 def calcular_Q(P, R, V, gamma=0.95):
     return R + gamma * (P @ V).T
 
 
-# Iteração de valor
+# Encontra a melhor política ficando sempre com a melhor nota de cada estado
 def iteracao_valor(P, R, gamma=0.95, tol=1e-6):
     V = np.zeros(len(R))
     deltas = []
@@ -147,7 +147,7 @@ def iteracao_valor(P, R, gamma=0.95, tol=1e-6):
             return V, Q.argmax(axis=1), deltas
 
 
-# Iteração de política
+# Encontra a melhor política avaliando a atual e trocando cada ação pela melhor
 def iteracao_politica(P, R, gamma=0.95, tol=1e-6):
     n_acoes = R.shape[1]
     politica = np.zeros(len(R), dtype=int)
@@ -156,7 +156,7 @@ def iteracao_politica(P, R, gamma=0.95, tol=1e-6):
     while True:
         politica = calcular_Q(P, R, V, gamma).argmax(axis=1)
         V_novo = avaliar_linear(P, R, np.eye(n_acoes)[politica], gamma)
-        delta = np.max(np.abs(V_novo - V))
+        delta = np.max(np.abs(V_novo - V))                                  # max |V_k+1(s) − V_k(s)|
         deltas.append(delta)
         V = V_novo
         if delta < tol:
