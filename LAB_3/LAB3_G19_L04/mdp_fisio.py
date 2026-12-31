@@ -81,14 +81,16 @@ def fracao_compensacao(df, pacientes, estados, K=20):
     return np.array([comp_pose[todos == s].mean() for s in range(K)])
 
 # Constrói P (ações, estados, estados) e R (estados, ações) do MDP, com g terminal
-def construir_mdp(Pemp, C, c, g, rho=0.8, w_c=20, R_g=20, n_min=2):
+# Com m > 0, quanto menos vezes a transição foi vista, menor a probabilidade de o paciente cumprir
+def construir_mdp(Pemp, C, c, g, rho=0.8, w_c=20, R_g=20, n_min=2, m=0):
     K = len(c)
     P = np.zeros((K, K, K))
     for a in range(K):
         for s in range(K):
             if C[s, a] >= n_min:
-                P[a, s] = (1 - rho) * Pemp[s]
-                P[a, s, a] += rho
+                cumprir = rho * (C[s, a] / (C[s, a] + m))
+                P[a, s] = (1 - cumprir) * Pemp[s]
+                P[a, s, a] += cumprir
             else:
                 P[a, s] = Pemp[s]
     P[:, g] = np.eye(K)[g]
